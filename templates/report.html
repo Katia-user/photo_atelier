@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui with context %}
+{% block title %}{{ query.title }} | Фотоательє{% endblock %}
+{% block content %}
+<a class="back no-print" href="{{ url_for('report_list') }}">{{ ui.icon('chevron-left') }}Звіти</a>
+<header class="page-head">
+  <h1>{{ query.title }}</h1>
+  <button class="button primary js-print no-print" type="button">{{ ui.icon('printer') }}Друкувати</button>
+</header>
+<p class="lead">{{ query.about }}</p>
+{{ ui.params_form(query, params) }}
+<p class="report-meta">{% if params %}{{ ui.params_text(query, params)|trim }}. {% endif %}Складено {{ today|show }}.</p>
+{% if rows %}
+{% set first = query.columns.keys()|first %}
+<section class="card chart" aria-hidden="true">
+  <h2>{{ query.columns[bar] }}</h2>
+  {% for row in rows %}
+  <div class="bar"><span>{{ row[first]|show(first) }}</span>
+    <progress max="{{ largest if largest > 0 else 1 }}" value="{{ [row[bar], 0]|max }}"></progress>
+    <strong>{{ row[bar]|show }}</strong></div>
+  {% endfor %}
+</section>
+{% endif %}
+{{ ui.result_table(query, rows, numeric) }}
+<p class="total">Підсумок за колонкою «{{ query.columns[bar] }}»: <strong>{{ total|show }}</strong></p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/print.js') }}"></script>{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui with context %}
+{% block title %}{{ table.title }} | Фотоательє{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ table.title }}</h1>
+  <a class="button primary no-print" href="{{ url_for('row_create', name=table.name) }}">{{ ui.icon('plus') }}Додати {{ table.one }}</a>
+</header>
+{% if table.note %}<p class="lead">{{ table.note }}</p>{% endif %}
+
+<div class="toolbar no-print">
+  {% if table.filter %}
+  <nav class="chips" aria-label="{{ table.filter[1] }}">
+    <a href="{{ page_url(filter='', page=1) }}" {% if not chosen %}aria-current="true"{% endif %}>Усі</a>
+    {% for key, label in table.filter[2].items() %}<a href="{{ page_url(filter=key, page=1) }}" {% if key == chosen %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  <form class="search" method="get" role="search">
+    {% for name, value in {'size': size, 'filter': chosen, 'sort': sort, 'dir': direction}.items() if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {{ ui.icon('search') }}
+    <input type="search" name="q" value="{{ search }}" placeholder="Пошук" aria-label="Пошук у таблиці">
+    <button class="button">Знайти</button>
+  </form>
+</div>
+
+<div class="scroll">
+<table>
+  <thead><tr>
+    {% for column, label in table.columns.items() %}
+    {% set next_dir = 'desc' if sort == column and direction == 'asc' else 'asc' %}
+    <th class="{{ ui.cell_class(column, table.numeric) }}" {% if sort == column %}aria-sort="{{ 'ascending' if direction == 'asc' else 'descending' }}"{% endif %}>
+      <a href="{{ page_url(sort=column, dir=next_dir, page=1) }}">{{ label }}{% if sort == column %}{{ ui.icon('arrow-up' if direction == 'asc' else 'arrow-down') }}{% endif %}</a>
+    </th>
+    {% endfor %}
+    <th class="actions no-print">Дії</th>
+  </tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      {% for column in table.columns %}
+      <td class="{{ ui.cell_class(column, table.numeric) }}">
+        {%- if table.name == 'orders' and column == 'id' -%}<a class="ref" href="{{ url_for('order_detail', order_id=row.id) }}">№{{ row.id }}</a>
+        {%- else -%}{{ ui.cell(column, row[column], row) }}{%- endif -%}
+      </td>
+      {% endfor %}
+      <td class="actions no-print">{{ ui.edit_link(table.name, row.id) }}{{ ui.delete_button(table.name, row.id) }}</td>
+    </tr>
+    {% else %}
+    <tr><td class="empty" colspan="{{ table.columns|length + 1 }}">Нічого не знайдено. <a href="{{ url_for('table_list', name=table.name) }}">Показати всі записи</a></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<footer class="pager">
+  <span>Записів: {{ total }}. Сторінка {{ page }} із {{ pages }}</span>
+  <nav class="chips no-print" aria-label="Рядків на сторінці">
+    <span>Рядків на сторінці:</span>
+    {% for n in sizes %}<a href="{{ page_url(size=n, page=1) }}" {% if n == size %}aria-current="true"{% endif %}>{{ n }}</a>{% endfor %}
+  </nav>
+  <nav class="pages no-print" aria-label="Сторінки таблиці">
+    {% if page > 1 %}<a href="{{ page_url(page=page - 1) }}">{{ ui.icon('chevron-left') }}Попередня</a>{% endif %}
+    {% for n in range(1, pages + 1) if n in (1, pages) or (n - page)|abs <= 2 %}
+    <a href="{{ page_url(page=n) }}" {% if n == page %}aria-current="page"{% endif %}>{{ n }}</a>
+    {% endfor %}
+    {% if page < pages %}<a href="{{ page_url(page=page + 1) }}">Наступна{{ ui.icon('chevron-right') }}</a>{% endif %}
+  </nav>
+</footer>
+{{ ui.delete_dialog() }}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/confirm-delete.js') }}"></script>{% endblock %}

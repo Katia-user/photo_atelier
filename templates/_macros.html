@@ -1,0 +1,72 @@
+{% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/lucide.svg') }}#{{ name }}"></use></svg>{% endmacro %}
+
+{% macro status(column, value) %}<span class="tag {{ value }}">{{ value|show(column) }}</span>{% endmacro %}
+
+{% macro cell(column, value, row={}) -%}
+  {%- if column in ('status', 'booking_status') -%}{{ status(column, value) }}
+  {%- elif column == 'order_id' and value -%}<a class="ref" href="{{ url_for('order_detail', order_id=value) }}">№{{ value }}</a>
+  {%- elif column in ('customer', 'full_name') and value -%}<span class="person"><span class="avatar" aria-hidden="true">{{ value|initials }}</span>{{ value }}</span>
+  {%- elif column == 'is_active' -%}<span class="state {{ 'on' if value else 'off' }}">{{ value|show(column) }}</span>
+  {%- elif column == 'move_kind' -%}<span class="tag {{ value }}">{{ value|show(column) }}</span>
+  {%- elif column == 'due_date' and row.status in ('new', 'in_work') and value < today -%}<span class="late" title="Термін минув">{{ value|show(column) }}</span>
+  {%- elif column == 'balance' and row.min_stock is defined and value < row.min_stock -%}<span class="late" title="Менше за мінімум">{{ value|show(column) }}</span>
+  {%- else -%}{{ value|show(column) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro cell_class(column, numeric) %}{% if column in numeric %}num{% elif column in ('id', 'phone', 'day', 'created_at', 'due_date', 'starts_at', 'ends_at', 'paid_at', 'moved_at', 'hired_at') %}fixed{% elif column in ('manager', 'photographer') %}name{% elif column == 'email' %}email{% endif %}{% endmacro %}
+
+{% macro edit_link(table, row_id, back=none) %}
+<a class="icon-button" href="{{ url_for('row_edit', name=table, row_id=row_id, back=back) }}" title="Редагувати" aria-label="Редагувати">{{ icon('pencil') }}</a>
+{% endmacro %}
+
+{% macro delete_button(table, row_id, back='') %}
+<form class="inline js-delete" method="post" action="{{ url_for('row_delete', name=table, row_id=row_id) }}" data-row="{{ tables[table].title }}, запис {{ row_id }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button class="icon-button danger" title="Видалити" aria-label="Видалити">{{ icon('trash-2') }}</button>
+</form>
+{% endmacro %}
+
+{# Вікно підтвердження видалення. Відкриває його static/js/confirm-delete.js. #}
+{% macro delete_dialog() %}
+<dialog class="confirm" id="delete-dialog" aria-labelledby="delete-title">
+  <span class="confirm-icon">{{ icon('trash-2') }}</span>
+  <h2 id="delete-title">Ви дійсно бажаєте видалити рядок таблиці?</h2>
+  <p id="delete-row"></p>
+  <div class="buttons">
+    <button class="button" type="button" id="delete-no">Скасувати</button>
+    <button class="button destroy" type="button" id="delete-yes">Видалити</button>
+  </div>
+</dialog>
+{% endmacro %}
+
+{% macro result_table(query, rows, numeric) %}
+<div class="scroll">
+  <table>
+    <thead><tr>{% for column, label in query.columns.items() %}<th class="{{ cell_class(column, numeric) }}">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>{% for column in query.columns %}<td class="{{ cell_class(column, numeric) }}">{{ cell(column, row[column]) }}</td>{% endfor %}</tr>
+      {% else %}
+      <tr><td class="empty" colspan="{{ query.columns|length }}">За цими умовами записів немає.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% macro params_form(query, params) %}
+{% if query.params %}
+<form class="toolbar no-print" method="get">
+  {% set labels = {'day': 'День', 'date_from': 'Від', 'date_to': 'До'} %}
+  {% for name in query.params %}
+  <label>{{ labels[name] }} <input type="date" name="{{ name }}" value="{{ params[name] }}"></label>
+  {% endfor %}
+  <button class="button">Показати</button>
+</form>
+{% endif %}
+{% endmacro %}
+
+{% macro params_text(query, params) %}
+{% if 'day' in params %}День: {{ params.day|show }}{% elif params %}Період: від {{ params.date_from|show }} до {{ params.date_to|show }}{% endif %}
+{% endmacro %}

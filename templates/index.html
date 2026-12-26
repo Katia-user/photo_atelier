@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui with context %}
+{% block title %}Мапа сайту | Фотоательє{% endblock %}
+{% block content %}
+{% set shoots = upcoming or recent %}
+<header class="hero">
+  <div class="hero-text">
+    <h1>Фотоательє сьогодні</h1>
+    <p>{{ today|show }}. {{ 'Найближчі зйомки' if upcoming else 'Останні зйомки' if recent else 'Зйомок ще немає' }}:</p>
+    <ul class="shoots">
+      {% for s in shoots %}
+      <li><a href="{{ url_for('order_detail', order_id=s.order_id) }}">
+        <time datetime="{{ s.starts_at.isoformat() }}"><b>{{ s.starts_at.strftime('%H:%M') }}</b>{{ 'сьогодні' if s.starts_at.date() == today else s.starts_at.strftime('%d.%m') }}</time>
+        <span><b>{{ s.customer }}</b>{{ s.photographer }}, {{ s.hall }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    <a class="button" href="{{ url_for('row_create', name='orders') }}">{{ ui.icon('plus') }}Додати замовлення</a>
+  </div>
+  <img src="{{ url_for('static', filename='img/studio.jpg') }}" alt="Фотограф знімає модель у студії" width="1400" height="788">
+</header>
+
+<ul class="figures">
+  {% for key, label in [('new', 'Нові замовлення'), ('in_work', 'У роботі'), ('ready', 'Готові до видачі')] %}
+  <li><a href="{{ url_for('table_list', name='orders', filter=key) }}"><b>{{ states.get(key, 0) }}</b>{{ label }}</a></li>
+  {% endfor %}
+  <li><a href="{{ url_for('query_detail', number=8) }}" {% if alerts.late %}class="warn"{% endif %}><b>{{ alerts.late }}</b>Прострочені</a></li>
+  <li><a href="{{ url_for('query_detail', number=3) }}" {% if alerts.debts %}class="warn"{% endif %}><b>{{ alerts.debts }}</b>З боргом</a></li>
+  <li><a href="{{ url_for('query_detail', number=4) }}" {% if alerts.low_stock %}class="warn"{% endif %}><b>{{ alerts.low_stock }}</b>Матеріали закінчуються</a></li>
+</ul>
+
+<section class="map">
+  <h2 class="map-title">Мапа сайту</h2>
+  <p class="lead">Посилання на всі сторінки сервісу. Розділи ті самі, що й у меню.</p>
+
+  <div class="rolls">
+    {% for group in groups %}
+    <section class="roll g{{ loop.index }}">
+      <h3>{{ group }}</h3>
+      <ul>
+        {% for t in tables.values() if t.group == group %}
+        <li>
+          <a class="roll-main" href="{{ url_for('table_list', name=t.name) }}">
+            {{ ui.icon(icons[t.name]) }}
+            <span><b>{{ t.title }}</b>{% if t.name == 'orders' %} (основна таблиця){% endif %}<code>{{ url_for('table_list', name=t.name) }}</code></span>
+            <span class="count" title="Записів у таблиці">{{ counts[t.name] }}</span>
+          </a>
+          <a class="roll-add" href="{{ url_for('row_create', name=t.name) }}" title="Додати {{ t.one }}: {{ url_for('row_create', name=t.name) }}" aria-label="Додати {{ t.one }}">{{ ui.icon('plus') }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+    <section class="roll wide g5">
+      <div>
+        <h3><a href="{{ url_for('query_list') }}">Запити</a></h3>
+        <ol>{% for q in queries %}<li><a href="{{ url_for('query_detail', number=loop.index) }}">{{ q.title }}</a></li>{% endfor %}</ol>
+      </div>
+      <div>
+        <h3><a href="{{ url_for('report_list') }}">Звіти</a></h3>
+        <ol>{% for slug, r in reports.items() %}<li><a href="{{ url_for('report_detail', slug=slug) }}">{{ r.title }}</a></li>{% endfor %}</ol>
+      </div>
+    </section>
+  </div>
+  <p class="hint">Кнопка з плюсом відкриває форму створення <code>/tables/&lt;таблиця&gt;/new</code>. Редагування <code>/tables/&lt;таблиця&gt;/&lt;id&gt;/edit</code> і видалення <code>/tables/&lt;таблиця&gt;/&lt;id&gt;/delete</code> доступні з рядка таблиці, картка замовлення <code>/orders/&lt;id&gt;</code> відкривається за його номером.</p>
+</section>
+{% endblock %}

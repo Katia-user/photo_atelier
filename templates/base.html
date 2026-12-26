@@ -1,0 +1,44 @@
+{% import '_macros.html' as ui with context %}
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Фотоательє{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="menu" aria-label="Головне меню">
+    <div class="menu-top">
+      <a class="brand" href="{{ url_for('index') }}">Фотоательє</a>
+      <button class="icon-button js-menu" type="button" aria-expanded="false" aria-controls="menu-links" aria-label="Меню">{{ ui.icon('menu') }}</button>
+    </div>
+    <div class="menu-links" id="menu-links">
+      <a class="menu-home" href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>{{ ui.icon('map') }}Мапа сайту</a>
+      {% for group in groups %}
+      <section class="menu-group">
+        <h2>{{ group }}</h2>
+        {% for t in tables.values() if t.group == group %}
+        {% set url = url_for('table_list', name=t.name) %}
+        <a href="{{ url }}" {% if request.path.startswith(url) or (t.name == 'orders' and request.endpoint == 'order_detail') %}aria-current="page"{% endif %}>{{ ui.icon(icons[t.name]) }}{{ t.title }}</a>
+        {% endfor %}
+      </section>
+      {% endfor %}
+      <section class="menu-group">
+        <h2>Аналітика</h2>
+        <a href="{{ url_for('query_list') }}" {% if request.path.startswith('/queries') %}aria-current="page"{% endif %}>{{ ui.icon('database') }}Запити</a>
+        <a href="{{ url_for('report_list') }}" {% if request.path.startswith('/reports') %}aria-current="page"{% endif %}>{{ ui.icon('chart-column') }}Звіти</a>
+      </section>
+    </div>
+  </nav>
+  <main>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ category }}" role="status">{{ ui.icon('circle-check' if category == 'success' else 'triangle-alert') }}{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

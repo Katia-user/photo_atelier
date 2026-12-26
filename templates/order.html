@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui with context %}
+{% block title %}Замовлення №{{ order.id }} | Фотоательє{% endblock %}
+{% block content %}
+{% set steps = ['new', 'in_work', 'ready', 'issued'] %}
+{% set paid = order.total - debt %}
+<a class="back no-print" href="{{ url_for('table_list', name='orders') }}">{{ ui.icon('chevron-left') }}Замовлення</a>
+<header class="page-head">
+  <h1>Замовлення №{{ order.id }} {{ ui.status('status', order.status) }}</h1>
+  <div class="buttons no-print">
+    <a class="button" href="{{ url_for('row_edit', name='orders', row_id=order.id) }}">{{ ui.icon('pencil') }}Редагувати</a>
+    {% for status, label in actions|reverse %}
+    <form class="inline" method="post" action="{{ url_for('order_status', order_id=order.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="button {% if status != 'cancelled' %}primary{% endif %}" name="status" value="{{ status }}">{{ label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+</header>
+
+{% if order.status in steps %}
+<ol class="steps no-print">
+  {% for step in steps %}
+  {% set reached = loop.index0 <= steps.index(order.status) %}
+  <li class="{{ 'reached' if reached }}" {% if step == order.status %}aria-current="step"{% endif %}><span>{% if reached %}{{ ui.icon('check') }}{% endif %}</span>{{ step|show('status') }}</li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+<div class="order">
+<aside class="summary card">
+  {% if order.status == 'cancelled' %}
+  <p class="sum">{{ order.total|show }} грн</p>
+  {% else %}
+  <p class="sum">{{ order.total|show }} грн</p>
+  <progress max="{{ order.total if order.total > 0 else 1 }}" value="{{ [paid, 0]|max }}" aria-label="Оплачено"></progress>
+  <dl class="money">
+    <div><dt>Оплачено</dt><dd>{{ paid|show }} грн</dd></div>
+    <div {% if debt > 0 %}class="debt"{% endif %}><dt>{{ 'Переплата' if debt < 0 else 'Борг' }}</dt><dd>{{ debt|abs|show }} грн</dd></div>
+  </dl>
+  {% endif %}
+  <dl class="facts">
+    <div><dt>Клієнт</dt><dd>{{ order.customer }}</dd></div>
+    <div><dt>Прийняв</dt><dd>{{ order.manager }}</dd></div>
+    <div><dt>Створено</dt><dd>{{ order.created_at|show }}</dd></div>
+    <div><dt>Виконати до</dt><dd>{{ ui.cell('due_date', order.due_date, order) }}</dd></div>
+    {% if order.note %}<div><dt>Примітка</dt><dd>{{ order.note }}</dd></div>{% endif %}
+  </dl>
+</aside>
+
+<div class="parts">
+{% for name, rows in parts.items() %}
+{% set t = tables[name] %}
+{% set can_add = order.status == 'new' if name == 'order_items' else order.status != 'cancelled' %}
+<section>
+  <header class="section-head">
+    <h2>{{ {'order_items': 'Позиції', 'bookings': 'Зйомки', 'payments': 'Платежі'}[name] }}</h2>
+    {% if can_add %}<a class="button small no-print" href="{{ url_for('row_create', name=name, order_id=order.id, back='order') }}">{{ ui.icon('plus') }}Додати {{ t.one }}</a>{% endif %}
+  </header>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      {% for column, label in t.columns.items() if column not in ('id', 'order_id', 'customer') %}<th class="{{ ui.cell_class(column, t.numeric) }}">{{ label }}</th>{% endfor %}
+      {% if can_add %}<th class="actions no-print">Дії</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for column in t.columns if column not in ('id', 'order_id', 'customer') %}<td class="{{ ui.cell_class(column, t.numeric) }}">{{ ui.cell(column, row[column], row) }}</td>{% endfor %}
+        {% if can_add %}<td class="actions no-print">{{ ui.edit_link(name, row.id, 'order') }}{{ ui.delete_button(name, row.id, 'order') }}</td>{% endif %}
+      </tr>
+      {% else %}
+      <tr><td class="empty" colspan="{{ t.columns|length }}">Ще нічого не додано.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+</div>
+</div>
+{{ ui.delete_dialog() }}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/confirm-delete.js') }}"></script>{% endblock %}

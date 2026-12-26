@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui with context %}
+{% block title %}Запити | Фотоательє{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Запити</h1></header>
+<p class="lead">Десять запитів до бази. Результат кожного можна надрукувати.</p>
+<ol class="links">
+  {% for q in queries %}
+  <li><a href="{{ url_for('query_detail', number=loop.index) }}"><b>{{ loop.index }}</b><span><strong>{{ q.title }}</strong>{{ q.about }}</span>{{ ui.icon('chevron-right') }}</a></li>
+  {% endfor %}
+</ol>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui with context %}
+{% block title %}Звіти | Фотоательє{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Звіти</h1></header>
+<p class="lead">Зведення для керівника з діаграмою та підсумком. Кожен звіт можна надрукувати.</p>
+<ol class="links">
+  {% for slug, q in reports.items() %}
+  <li><a href="{{ url_for('report_detail', slug=slug) }}"><b>{{ loop.index }}</b><span><strong>{{ q.title }}</strong>{{ q.about }}</span>{{ ui.icon('chevron-right') }}</a></li>
+  {% endfor %}
+</ol>
+{% endblock %}

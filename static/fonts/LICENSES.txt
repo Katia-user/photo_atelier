@@ -1,0 +1,5 @@
+Onest та Geologica: SIL Open Font License 1.1, https://openfontlicense.org
+Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)
+Copyright 2020 The Geologisk Project Authors (https://github.com/monokromskriftforlag/geologisk)
+Значки lucide.svg і favicon.svg: офіційний набір Lucide 1.96.0 без змін, ліцензії ISC та MIT (static/img/LUCIDE_LICENSE.txt), https://lucide.dev
+Фото studio.jpg: Vitaly Gariev, Unsplash License, https://unsplash.com/photos/photographer-shooting-model-in-a-studio-setting-udW8GavQH0E
